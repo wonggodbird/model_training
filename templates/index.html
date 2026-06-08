@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Image Classifier</title>
+    <style>
+        body {
+            background: #1e1e1e; color: #f1f1f1; font-family: Arial, sans-serif;
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; margin: 0; padding: 30px;
+        }
+        .container {
+            background: #2a2a2a; padding: 30px; border-radius: 16px;
+            width: 100%; max-width: 900px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3); text-align: center;
+        }
+        h1 { margin-bottom: 20px; }
+        h2 { margin-top: 0; }
+        input[type="file"] { margin-bottom: 20px; color: white; }
+        button {
+            background: #4f46e5; color: white; border: none;
+            padding: 12px 24px; border-radius: 10px; cursor: pointer; font-size: 16px;
+            transition: 0.3s; display: inline-flex; align-items: center; justify-content: center;
+        }
+        button:hover { opacity: 0.9; }
+        
+        .btn-show-report { background: #f59e0b; width: 100%; margin-top: 15px; font-weight: bold; }
+        
+        .preview { margin-top: 20px; }
+        .preview img {
+            width: 100%; max-height: 400px; object-fit: contain;
+            border-radius: 12px; border: 2px solid #444;
+        }
+        .result { margin-top: 20px; font-size: 28px; font-weight: bold; }
+        .useable { color: #22c55e; }
+        .non-useable { color: #ef4444; }
+        .confidence { margin-top: 10px; color: #cccccc; font-size: 18px; }
+        hr { margin: 35px 0; border: 1px solid #444; }
+        .summary-box { background: #222; padding: 20px; border-radius: 12px; margin-top: 20px; }
+        .summary-box p { font-size: 18px; margin: 12px 0; }
+        .green { color: #22c55e; }
+        .red { color: #ef4444; }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>USEABLE / NON-USEABLE CLASSIFIER</h1>
+
+    <form action="/predict" method="post" enctype="multipart/form-data">
+        <input type="file" name="file" accept="image/*" onchange="previewImage(event)" required>
+        <br>
+        <button type="submit">Predict Image</button>
+    </form>
+
+    <div class="preview">
+        {% if image_data %}
+            <img id="preview" src="data:image/jpeg;base64,{{ image_data }}" style="display:block;">
+        {% else %}
+            <img id="preview" style="display:none;">
+        {% endif %}
+    </div>
+
+    {% if result %}
+        <div class="result {% if result == 'good' %}useable{% else %}non-useable{% endif %}">
+            {% if result == 'good' %} USEABLE {% else %} NON-USEABLE {% endif %}
+        </div>
+        <div class="confidence">CONFIDENCE: {{ confidence }}%</div>
+    {% endif %}
+
+    <hr>
+
+    <h2>FOLDER ANALYSIS</h2>
+    <form id="folderForm" action="/predict-folder" method="post" enctype="multipart/form-data" onsubmit="showAnalyzeLoading()">
+        <input type="file" id="folderInput" name="files" webkitdirectory directory multiple required>
+        <br>
+        <button type="submit" id="analyzeBtn">Analyze Folder</button>
+    </form>
+
+    {% if total %}
+        <div class="summary-box">
+            <h2>SUMMARY (REPORT 1)</h2>
+            <p>Total Images: <b>{{ total }}</b></p>
+            <p class="green">USEABLE: <b>{{ usable_count }}</b> ({{ usable_percent }}%)</p>
+            <p class="red">NON-USEABLE: <b>{{ non_usable_count }}</b> ({{ non_usable_percent }}%)</p>
+            
+            {% if has_report %}
+            <a href="/report" target="_blank">
+                <button class="btn-show-report" type="button">🔍 Show Report Images (New Tab)</button>
+            </a>
+            {% endif %}
+        </div>
+    {% endif %} 
+    </div>
+
+<script>
+    function previewImage(event) {
+        const reader = new FileReader();
+        reader.onload = function () {
+            const output = document.getElementById('preview');
+            output.src = reader.result;
+            output.style.display = 'block';
+        }
+        reader.readAsDataURL(event.target.files[0]);
+    }
+
+    function showAnalyzeLoading() {
+        const btn = document.getElementById('analyzeBtn');
+        const fileInput = document.getElementById('folderInput');
+        const fileCount = fileInput.files.length;
+        
+        btn.innerHTML = `<div class="spinner"></div> Analyzing ${fileCount} files... Please wait`;
+        btn.style.opacity = '0.7';
+        btn.style.pointerEvents = 'none'; 
+    }
+</script>
+
+</body>
+</html>
